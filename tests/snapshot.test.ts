@@ -57,8 +57,6 @@ const fixture = (t: TestContext) => {
     writingStore.updateLessonProgress('first', 'completed', 5)
   }
 
-  // A real second connection commits precisely between two completed SELECTs.
-  // No timer race, production data, or mocked SQL result is involved.
   const interleave = (fragment: string, action: () => void) => {
     const prepare = db.prepare.bind(db)
     let calls = 0

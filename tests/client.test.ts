@@ -13,7 +13,6 @@ import { join } from 'node:path'
 import { createCoachStore } from '../server/store.js'
 import type { LessonSeed } from '../server/content.js'
 
-// Node exercises the actual React tree; CSS is validated by the production build.
 register(`data:text/javascript,${encodeURIComponent(`
   export async function load(url, context, nextLoad) {
     if (new URL(url).pathname.endsWith('.css')) return { format: 'module', source: '', shortCircuit: true };
@@ -344,8 +343,6 @@ test('replacement announces cleared quiz state and restores focus from a removed
   oldRadio.focus()
   f.options.lessons[0].quizQuestions[0].correctOption = 'No'
   f.store.syncSeedData()
-  // The delayed POST already captured the old version; a second save reads
-  // the replacement while focus remains on the earlier answer.
   await f.release()
   fireEvent.click(f.ui.getByRole('button', { name: 'Save progress' }))
   await waitFor(() => assert.equal(oldRadio.isConnected, false))

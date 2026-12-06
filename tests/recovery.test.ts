@@ -70,11 +70,9 @@ for (const change of ['choices', 'answer key']) {
       questionId: current.questions[0].id, selectedOption: options.lessons[0].quizQuestions[0].correctOption,
     }]).score, 100)
     assert.equal(store.getLessonDetail('first')!.lesson.status, 'completed')
-    // Explanation-only refinements do not invalidate the grading identity.
     options.lessons[0].quizQuestions[0].explanation = 'Clearer wording'
     store.syncSeedData()
     assert.equal(store.getLessonDetail('first')!.quiz.questions[0].id, current.questions[0].id)
-    // Returning to the exact prior question reuses its history, not the replacement.
     if (change === 'choices') options.lessons[0].quizQuestions[0].options.pop()
     else options.lessons[0].quizQuestions[0].correctOption = 'Right'
     store.syncSeedData()
@@ -90,8 +88,6 @@ test('a refresh committed by another connection before the quiz transaction cann
   const refreshingStore = createCoachStore(other, options)
   const { quiz } = store.getLessonDetail('first')!
   const history = learnerRows(db)
-  // Deterministically place a second connection's commit at the old
-  // validation/BEGIN gap. This models a separate db:sync process, without sleeps.
   const transaction = db.transaction.bind(db)
   let refreshed = false
   db.transaction = ((fn: Parameters<typeof db.transaction>[0]) => {

@@ -48,8 +48,7 @@ const quizIdentity = (detail: LessonDetail) => JSON.stringify([
   detail.quiz.id, detail.quiz.questions.map(({ id, options }) => [id, options]),
 ])
 
-// App keys this owner by lesson slug. A navigation away ends this visit, so
-// completions from that visit cannot publish into another lesson (even A → B → A).
+// App keys this owner by slug so stale completions from a prior visit never publish across A->B->A.
 export default function LessonWorkspace({ slug, active, focusRequest, onResearchSelect, onDashboardRefresh }: Props) {
   const [lessonDetail, setLessonDetail] = useState<LessonDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -109,8 +108,7 @@ export default function LessonWorkspace({ slug, active, focusRequest, onResearch
 
   useEffect(() => {
     const removed = replacedFocus.current
-    // Move only focus lost with the old question; never interrupt another field
-    // or bring a hidden lesson back from a research detour.
+    // Restore focus only if it was lost with the old question, never interrupting another field or research detour.
     if (active && removed && !removed.isConnected && document.activeElement === document.body) {
       quizHeading.current?.focus()
     }
@@ -127,8 +125,7 @@ export default function LessonWorkspace({ slug, active, focusRequest, onResearch
     setLoadAttempt((current) => current + 1)
   }
 
-  // Only an unchanged local draft adopts refreshed saved values. Quiz answers
-  // and feedback belong to their exact set of question IDs, not just the slug.
+  // Adopt refreshed values only for unchanged drafts; key quiz state to exact question IDs, not slug.
   const publishDetail = (detail: LessonDetail, submittedProgressRevision: number) => {
     const quizChanged = lessonDetail !== null && quizIdentity(lessonDetail) !== quizIdentity(detail)
     if (quizChanged) {
@@ -154,8 +151,7 @@ export default function LessonWorkspace({ slug, active, focusRequest, onResearch
     try {
       const saved = await write()
       if (mounted.current) setAnnouncement(saved)
-      // An acknowledged write is final even if a later read fails. Refresh the
-      // global dashboard independently; never invite replay of a committed note.
+      // Refresh the dashboard independently after a committed write so a read error never invites note replay.
       try {
         await onDashboardRefresh()
       } catch (refreshError) {

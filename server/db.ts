@@ -10,8 +10,6 @@ import {
 import { DATA_DIR, DB_PATH, RESEARCH_DIR } from './paths.js'
 import { createCoachStore } from './store.js'
 
-// Default local runtime. Reusable persistence lives in store.ts and receives
-// its connection and curriculum explicitly.
 mkdirSync(DATA_DIR, { recursive: true })
 const db = new Database(DB_PATH)
 db.pragma('journal_mode = WAL')

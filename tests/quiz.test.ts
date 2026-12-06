@@ -45,7 +45,6 @@ test('invalid quiz answers leave attempts, responses, progress and dashboard unc
   for (const invalid of ['empty', 'missing', 'duplicate', 'foreign', 'unknown', 'blank', 'invalid option', 'unknown quiz']) {
     await t.test(invalid, (t) => {
       const { db, store, detail, answers } = fixture(t)
-      // Include existing history so rejection cannot silently replace or erase it.
       store.submitQuizAnswers(detail.quiz.id, answers)
       const before = {
         lesson: store.getLessonDetail('first'), dashboard: store.getBootstrapData().dashboard,
@@ -104,7 +103,7 @@ test('grading matches question IDs and updates rounded averages, best scores and
   assert.equal(after.lesson.status, 'completed')
   assert.equal(after.lesson.confidence, 4)
   assert.equal(after.lesson.completedAt, completedAt)
-  assert.equal(after.lesson.quizAverage, 56) // rounded mean of 67, 0, 100
+  assert.equal(after.lesson.quizAverage, 56)
   assert.equal(after.lesson.quizBest, 100)
   assert.equal(after.quiz.recentAttempts.length, 3)
   assert.deepEqual(store.getBootstrapData().dashboard, {
@@ -118,7 +117,6 @@ test('grading matches question IDs and updates rounded averages, best scores and
 test('a failed response write rolls back the whole quiz and a later retry succeeds', (t) => {
   const { db, store, detail, answers } = fixture(t)
   const before = store.getLessonDetail('first')
-  // Fail after the first response: the attempt and prior response must roll back too.
   db.exec(`CREATE TRIGGER fail_response BEFORE INSERT ON quiz_responses
     WHEN NEW.question_id = ${answers[1].questionId}
     BEGIN SELECT RAISE(ABORT, 'fixture response failure'); END;`)

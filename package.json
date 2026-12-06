@@ -33,7 +33,7 @@
     "serve": "NODE_ENV=production tsx server/index.ts",
     "db:reset": "tsx server/reset-db.ts",
     "db:sync": "tsx server/sync-db.ts",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/comment-ratchet.mjs",
     "preview": "vite preview",
     "test": "node --import tsx --test --test-concurrency=2 tests/*.test.ts",
     "verify": "npm run db:sync && npm test && npm run lint && npm run build"

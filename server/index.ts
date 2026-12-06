@@ -20,8 +20,7 @@ const port = Number(process.env.PORT ?? 8787)
 initializeDatabase()
 syncSeedData()
 
-// This engine has one private learner database and no remote-user auth.
-// Check the authority as well as the socket to reject DNS rebinding requests.
+// Validate Host authority as well as socket origin to block DNS rebinding against the local DB.
 const localAuthority = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i
 app.use((request, response, next) => {
   const origin = request.get('Origin')

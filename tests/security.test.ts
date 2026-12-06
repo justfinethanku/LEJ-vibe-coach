@@ -26,7 +26,6 @@ async function requestWithHost(url: string, host: string, body?: string) {
   })
 }
 
-// Each server gets its own curriculum and SQLite files, never the user's data/.
 async function startFixture(production = false) {
   const dir = mkdtempSync(join(tmpdir(), 'vibe-coach-security-'))
   for (const name of ['server', 'research', 'vibe-coach.project.ts', 'package.json']) {
@@ -98,7 +97,6 @@ test('local API rejects untrusted browser requests without changing learner stat
   assert.equal(detail.lesson.status, 'not_started')
   assert.equal(detail.lesson.confidence, 1)
 
-  // Both development-proxy and production origins retain the normal flow.
   for (const Origin of ['http://localhost:5173', `http://127.0.0.1:${server.port}`]) {
     const saved = await fetch(endpoint, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Origin }, body: change,
@@ -162,7 +160,6 @@ test('quiz API rejects incomplete and unrelated answers without changing learner
   }
   assert.equal((await post(`${server.url}/api/quizzes/999999/submit`, { answers })).status, 400)
   assert.equal((await post(endpoint, {})).status, 400)
-  // Correctly shaped wrong choices still count as real attempts.
   const accepted = await post(endpoint, { answers: answers.reverse() })
   assert.equal(accepted.status, 200)
   const result = await accepted.json()
