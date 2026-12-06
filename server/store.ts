@@ -36,8 +36,6 @@ const titleFromMarkdown = (content: string, fallback: string) => {
 
 const parseJson = <T>(value: string) => JSON.parse(value) as T
 
-// The caller owns the connection and its lifetime. Importing this module never
-// opens a database or reads project files; syncSeedData explicitly imports research.
 export const createCoachStore = (db: Database.Database, options: CoachStoreOptions) => {
   const {
     project: projectSeed,
@@ -384,9 +382,7 @@ export const createCoachStore = (db: Database.Database, options: CoachStoreOptio
         `,
       )
 
-      // Match prompt, ordered choices and answer key so an old page cannot submit
-      // against changed grading. Retired rows preserve their original answers.
-      // Already-negative positions are historical; leave those rows untouched.
+      // Match prompt, choices, and answer key so stale pages cannot grade against changed questions; leave negative-position history untouched.
       const retireQuestions = db.prepare(`
         UPDATE quiz_questions
         SET order_index = -id, retired_at = COALESCE(retired_at, ?)
@@ -504,8 +500,7 @@ export const createCoachStore = (db: Database.Database, options: CoachStoreOptio
     sync()
   }
 
-  // Each response combines several queries. Hold one read snapshot so a
-  // concurrent db:sync or learner write cannot mix versions within the payload.
+  // Hold one read snapshot across queries so concurrent db:sync or writes cannot mix versions.
   const getBootstrapData = db.transaction(() => {
     const project = db.prepare(
       `
@@ -853,8 +848,7 @@ export const createCoachStore = (db: Database.Database, options: CoachStoreOptio
     quizId: number,
     answers: Array<{ questionId: number; selectedOption: string }>,
   ) => {
-    // Read, validate and write in one snapshot, including when db:sync runs
-    // on another connection while this server is serving an older page.
+    // Read, validate, and write in one snapshot so concurrent db:sync cannot race an older page.
     const writeAttempt = db.transaction(() => {
       const questionRows = db.prepare(
         `
@@ -875,8 +869,6 @@ export const createCoachStore = (db: Database.Database, options: CoachStoreOptio
         throw new Error('Quiz not found.')
       }
 
-      // Match the UI contract before any learner writes. A partial or stale quiz
-      // is a rejected submission, not an attempt scored with implicit blanks.
       if (answers.length !== questionRows.length) {
         throw new Error('Answer every quiz question exactly once. The quiz may have changed; reload the lesson before retrying.')
       }

@@ -49,8 +49,6 @@ test('refresh and reopen writes stay bounded as retired grading history grows', 
   }
   const smallRefreshChanges = refreshChanges()
 
-  // Legal retired versions with the same prompt/key but different choices.
-  // They model retained curriculum revisions, not extra active questions.
   for (const added of [100, 1_000]) {
     db.transaction(() => {
       const insert = db.prepare(`INSERT INTO quiz_questions

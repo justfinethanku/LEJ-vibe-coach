@@ -1,0 +1,10 @@
+{
+  "files": {
+    "server/index.ts": 1,
+    "server/store.ts": 4,
+    "src/App.tsx": 1,
+    "src/LessonWorkspace.tsx": 5,
+    "tests/client.test.ts": 1,
+    "tests/security.test.ts": 1
+  }
+}

@@ -238,7 +238,6 @@ test('refresh retires missing curriculum, preserves history, and restores return
   store.syncSeedData()
   assert.deepEqual(snapshot(), afterRefresh)
 
-  // An empty curriculum retires everything; restoring seeds reuses all IDs.
   options.lessons.length = 0
   rmSync(join(directory, 'notes.md'))
   store.syncSeedData()
@@ -278,7 +277,6 @@ test('initialization upgrades a populated legacy schema without changing learner
   const before = store.getLessonDetail('orientation')!
   store.submitQuizAnswers(before.quiz.id, [{ questionId: before.quiz.questions[0].id, selectedOption: 'This one' }])
   const history = connection.prepare('SELECT * FROM quiz_responses').all()
-  // Recreate the pre-retirement layout, including populated foreign keys.
   for (const table of ['lessons', 'research_documents', 'quiz_questions']) {
     connection.exec(`ALTER TABLE ${table} DROP COLUMN retired_at`)
   }
@@ -387,7 +385,6 @@ test('duplicate prompts match distinct rows in ID order and remain stable across
   assert.deepEqual(connection.prepare('SELECT * FROM quiz_responses ORDER BY id').all(), history)
   assert.deepEqual(connection.pragma('foreign_key_check'), [])
 })
-
 
 test('the reusable store loads without sample project files or creating a data directory', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'vibe-coach-engine-'))
