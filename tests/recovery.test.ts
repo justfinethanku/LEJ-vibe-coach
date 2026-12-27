@@ -189,3 +189,75 @@ test('a WAL refresh after quiz validation aborts the write rather than saving ob
   }]).score, 100)
   assert.deepEqual(db.pragma('foreign_key_check'), [])
 })
+
+test('a failed quiz progress update rolls back the graded attempt before reopen and retry', (t) => {
+  const f = fixture(t)
+  const { quiz } = f.store.getLessonDetail('first')!
+  const submit = (store: typeof f.store, selectedOption: string) =>
+    store.submitQuizAnswers(quiz.id, [{ questionId: quiz.questions[0].id, selectedOption }])
+  submit(f.store, 'Wrong')
+  const history = learnerRows(f.db)
+  f.db.exec(`CREATE TEMP TRIGGER fail_quiz_progress BEFORE UPDATE ON lesson_progress
+    BEGIN SELECT RAISE(ABORT, 'fixture quiz progress failure'); END;`)
+  assert.throws(() => submit(f.store, 'Right'), /fixture quiz progress failure/)
+  assert.equal(f.db.inTransaction, false)
+
+  const { db, store } = f.reopen()
+  assert.deepEqual(learnerRows(db), history)
+  assert.equal(submit(store, 'Right').score, 100)
+  const { lesson } = store.getLessonDetail('first')!
+  assert.equal(lesson.quizAverage, 50)
+  assert.equal(lesson.quizBest, 100)
+  assert.equal(store.getBootstrapData().dashboard.attemptCount, 2)
+  assert.deepEqual(db.prepare('SELECT selected_option FROM quiz_responses ORDER BY id').all(), [
+    { selected_option: 'Wrong' }, { selected_option: 'Right' },
+  ])
+})
+
+test('quiz history beyond five recent attempts still counts toward lesson and dashboard scores after reopen', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-01-01T00:00:00Z') })
+  const f = fixture(t)
+  const submit = (slug: string, selectedOption: string) => {
+    const { quiz } = f.store.getLessonDetail(slug)!
+    f.store.submitQuizAnswers(quiz.id, [{ questionId: quiz.questions[0].id, selectedOption }])
+    t.mock.timers.tick(1000)
+  }
+  submit('second', 'Right')
+  submit('first', 'Right')
+  for (let i = 0; i < 5; i++) submit('first', 'Wrong')
+
+  const { store } = f.reopen()
+  const { lesson, quiz } = store.getLessonDetail('first')!
+  assert.deepEqual(quiz.recentAttempts.map(({ score }) => score), [0, 0, 0, 0, 0])
+  assert.equal(lesson.quizAverage, 17)
+  assert.equal(lesson.quizBest, 100)
+  assert.equal(store.getLessonDetail('second')!.lesson.quizAverage, 100)
+  const { dashboard } = store.getBootstrapData()
+  assert.equal(dashboard.attemptCount, 7)
+  assert.equal(dashboard.averageQuizScore, 29)
+})
+
+test('revisiting a completed lesson persists lower confidence and redirects the recommendation after reopen', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-01-01T00:00:00Z') })
+  const f = fixture(t)
+  const first = f.store.updateLessonProgress('first', 'completed', 4)!
+  const { quiz } = f.store.getLessonDetail('second')!
+  f.store.submitQuizAnswers(quiz.id, [{ questionId: quiz.questions[0].id, selectedOption: 'Right' }])
+  const completed = f.store.updateLessonProgress('second', 'completed', 5)!
+  assert.equal(completed.lesson.completedAt, '2026-01-01T00:00:00.000Z')
+  assert.equal(f.store.getBootstrapData().dashboard.completedLessons, 2)
+
+  t.mock.timers.tick(1000)
+  f.store.updateLessonProgress('second', 'in_progress', 2)
+  const { store } = f.reopen()
+  const revisited = store.getLessonDetail('second')!
+  assert.equal(revisited.lesson.status, 'in_progress')
+  assert.equal(revisited.lesson.confidence, 2)
+  assert.equal(revisited.lesson.lastViewedAt, '2026-01-01T00:00:01.000Z')
+  assert.equal(revisited.lesson.quizBest, 100)
+  assert.deepEqual(revisited.quiz.recentAttempts, completed.quiz.recentAttempts)
+  assert.deepEqual(store.getLessonDetail('first'), first)
+  const { dashboard } = store.getBootstrapData()
+  assert.equal(dashboard.completedLessons, 1)
+  assert.equal(dashboard.nextRecommendedLesson, 'second')
+})
