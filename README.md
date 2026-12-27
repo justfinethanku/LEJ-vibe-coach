@@ -97,7 +97,7 @@ That split lets teams share the teaching system while each developer keeps perso
 
 ## Run This Repo
 
-Use Node.js 22.12 or newer in the Node 22 release line, with npm. Setup was
+Use Node.js 22.13 or newer in the Node 22 release line, with npm. Setup was
 verified on Ubuntu ARM64 with Node 22.22.2 and npm 10.9.7. Vite's
 [Node requirements](https://vite.dev/guide/#scaffolding-your-first-vite-project)
 and the native `better-sqlite3` dependency constrain runtime compatibility.
@@ -116,7 +116,7 @@ Other platforms and Node release lines were not tested in this setup pass.
 2. Install the locked dependencies, including development tools:
 
    ```bash
-   npm ci
+   npm ci --include=dev
    ```
 
    No API key, environment file, external database, or model service is needed

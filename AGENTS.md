@@ -100,6 +100,7 @@ The standard validation pass is:
 That runs:
 
 - database sync
+- behavior tests
 - lint
 - production build
 
