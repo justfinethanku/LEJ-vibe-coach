@@ -43,14 +43,23 @@ test('db:reset clears only the embedded database and its SQLite sidecars before 
   const db = join(engine, 'data', 'vibe-coach.sqlite')
   const sidecars = [`${db}-shm`, `${db}-wal`]
   const hostDb = join(host, 'data', 'vibe-coach.sqlite')
-  const keep = [hostDb, `${hostDb}-shm`, `${hostDb}-wal`, `${db}.bak`, join(engine, 'data', 'other.sqlite')]
-  for (const file of [db, ...sidecars, ...keep]) writeFileSync(file, file)
+  const otherDb = join(engine, 'data', 'other.sqlite')
+  const keep = [
+    hostDb, `${hostDb}-shm`, `${hostDb}-wal`, `${db}.bak`,
+    otherDb, `${otherDb}-shm`, `${otherDb}-wal`,
+  ]
+  for (const file of keep) writeFileSync(file, file)
 
-  execFileSync(process.execPath, [
-    '--permission', `--allow-fs-read=${host}`, `--allow-fs-write=${host}`, join(server, 'reset-db.js'),
-  ], { cwd: host, env: {} })
+  for (const alreadyRemoved of [[], [db], [db, `${db}-shm`], [db, ...sidecars]]) {
+    for (const file of [db, ...sidecars]) writeFileSync(file, file)
+    for (const file of alreadyRemoved) rmSync(file)
 
-  assert.equal(readFileSync(db, 'utf8'), 'initialized and seeded')
-  for (const file of sidecars) assert.equal(existsSync(file), false, file)
-  for (const file of keep) assert.equal(readFileSync(file, 'utf8'), file)
+    execFileSync(process.execPath, [
+      '--permission', `--allow-fs-read=${host}`, `--allow-fs-write=${host}`, join(server, 'reset-db.js'),
+    ], { cwd: host, env: {} })
+
+    assert.equal(readFileSync(db, 'utf8'), 'initialized and seeded')
+    for (const file of sidecars) assert.equal(existsSync(file), false, file)
+    for (const file of keep) assert.equal(readFileSync(file, 'utf8'), file)
+  }
 })
